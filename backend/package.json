@@ -1,13 +1,21 @@
 {
   "name": "ahli-appointment-backend",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "private": true,
-  "description": "REST API (Node.js + Express + MySQL) for the Al-Ahli Hospital online appointment booking system",
+  "description": "REST API (Node.js, Express, Sequelize, MySQL) for the Al-Ahli Hospital online appointment booking project",
   "main": "src/server.js",
   "scripts": {
     "start": "node src/server.js",
     "dev": "node --watch src/server.js",
-    "test": "jest"
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "db:migrate": "sequelize-cli db:migrate",
+    "db:migrate:undo": "sequelize-cli db:migrate:undo:all",
+    "db:seed": "sequelize-cli db:seed:all",
+    "test": "npm run test:unit && npm run test:integration",
+    "test:unit": "jest tests/unit",
+    "test:integration": "jest tests/integration --runInBand"
   },
   "engines": {
     "node": ">=22"
@@ -20,13 +28,21 @@
     "cors": "^2.8.6",
     "dotenv": "^18.0.10",
     "express": "^5.3.0",
+    "express-rate-limit": "^8.7.6",
     "express-validator": "^7.3.2",
     "helmet": "^8.3.0",
     "jsonwebtoken": "^9.0.3",
-    "mysql2": "^3.24.6"
+    "mysql2": "^3.24.6",
+    "sequelize": "^6.37.8",
+    "sequelize-cli": "^6.6.5",
+    "swagger-ui-express": "^5.0.1"
   },
   "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.17.0",
+    "globals": "^17.15.1",
     "jest": "^30.5.2",
+    "prettier": "^3.10.3",
     "supertest": "^7.3.2"
   }
 }

@@ -1,46 +1,72 @@
+// Header, navigation for the current role, and the notice that this is a student project.
+import { startTransition } from 'react';
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 
+const LINKS = {
+  VISITOR: [
+    ['/', 'العيادات'],
+    ['/login', 'تسجيل الدخول'],
+    ['/register', 'إنشاء حساب'],
+  ],
+  PATIENT: [
+    ['/', 'العيادات'],
+    ['/my-requests', 'طلباتي'],
+  ],
+  RECEPTIONIST: [
+    ['/admin/requests', 'الطلبات'],
+    ['/admin/clinics', 'العيادات'],
+  ],
+};
+
 export default function Layout() {
-  const { isLoggedIn, user, logout } = useAuth();
+  const { user, logout } = useAuth();
   const navigate = useNavigate();
 
-  function handleLogout() {
-    logout();
+  const handleLogout = () => {
     navigate('/');
-  }
+    // React Router changes the page inside a transition. Logging out in a transition as well
+    // applies both together; otherwise ProtectedRoute would send the user to /login first.
+    startTransition(logout);
+  };
 
   return (
-    <div className="app">
+    <>
+      <p className="demo-notice">
+        مشروع جامعي للتدريب، وليس الموقع الرسمي للمستشفى الأهلي. لا تُدخل معلومات حقيقية.
+      </p>
       <header className="app-header">
-        <Link to="/" className="brand">
-          المستشفى الأهلي - الخليل
-          <span className="brand-sub">حجز المواعيد</span>
-        </Link>
-        <nav className="nav">
-          <NavLink to="/">العيادات</NavLink>
-          {user?.role === 'PATIENT' && <NavLink to="/my-requests">طلباتي</NavLink>}
-          {user?.role === 'RECEPTIONIST' && (
-            <>
-              <NavLink to="/admin/requests">لوحة الطلبات</NavLink>
-              <NavLink to="/admin/clinics">إدارة العيادات</NavLink>
-            </>
-          )}
-          {isLoggedIn ? (
-            <button type="button" className="link-button" onClick={handleLogout}>
-              تسجيل الخروج
-            </button>
-          ) : (
-            <>
-              <NavLink to="/login">تسجيل الدخول</NavLink>
-              <NavLink to="/register">إنشاء حساب</NavLink>
-            </>
-          )}
-        </nav>
+        <div className="container app-header-row">
+          <Link to="/" className="brand">
+            <img src="/favicon.svg" alt="" width="36" height="36" />
+            <span>
+              مواعيد العيادات
+              <small>المستشفى الأهلي، الخليل</small>
+            </span>
+          </Link>
+          <nav className="nav" aria-label="القائمة الرئيسية">
+            {LINKS[user?.role ?? 'VISITOR'].map(([to, label]) => (
+              <NavLink key={to} to={to} end>
+                {label}
+              </NavLink>
+            ))}
+            {user && (
+              <button type="button" className="nav-logout" onClick={handleLogout}>
+                تسجيل الخروج
+              </button>
+            )}
+          </nav>
+        </div>
       </header>
-      <main className="app-main">
+      <main>
         <Outlet />
       </main>
-    </div>
+      <footer className="app-footer">
+        <div className="container">
+          مشروع مختبر هندسة البرمجيات، جامعة بوليتكنك فلسطين. ساعات العيادات المعروضة بيانات
+          تجريبية.
+        </div>
+      </footer>
+    </>
   );
 }

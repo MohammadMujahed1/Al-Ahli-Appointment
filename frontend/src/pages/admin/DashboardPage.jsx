@@ -5,7 +5,10 @@ import PagePlaceholder from '../../components/PagePlaceholder';
 export default function DashboardPage() {
   return (
     <PagePlaceholder title="لوحة طلبات المواعيد" story="US-10, US-11, US-12">
-      <p>الطلبات المعلقة أولاً، مع التصفية حسب الحالة والعيادة والتاريخ، وتأكيد الطلب بوقت أو رفضه بسبب.</p>
+      <p>
+        الطلبات المعلقة أولاً، مع التصفية حسب الحالة والعيادة والتاريخ، وتأكيد الطلب بوقت أو رفضه
+        بسبب.
+      </p>
     </PagePlaceholder>
   );
 }

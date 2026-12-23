@@ -3,6 +3,5 @@
 const HttpError = require('./httpError');
 
 module.exports = function notImplemented(story) {
-  return (req, res, next) =>
-    next(new HttpError(501, 'NOT_IMPLEMENTED', `Planned in ${story}`));
+  return (req, res, next) => next(new HttpError(501, 'NOT_IMPLEMENTED', `Planned in ${story}`));
 };

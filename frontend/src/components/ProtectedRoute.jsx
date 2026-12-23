@@ -1,16 +1,15 @@
-// Sends visitors to /login and blocks the wrong role (the API checks the role again: NFR-05).
+// Sends visitors to the login page and keeps each role on its own pages.
+// This is only for a better experience: the API checks the role again (NFR-05).
 import { Navigate, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { homeOf } from '../utils/routes';
 
 export default function ProtectedRoute({ role }) {
-  const { isLoggedIn, user } = useAuth();
+  const { user } = useAuth();
   const location = useLocation();
 
-  if (!isLoggedIn) {
-    return <Navigate to="/login" replace state={{ from: location.pathname }} />;
-  }
-  if (role && user?.role !== role) {
-    return <Navigate to="/" replace />;
-  }
+  // Remember the page, so the login page can come back to it (US-06, AC4).
+  if (!user) return <Navigate to="/login" replace state={{ from: location.pathname }} />;
+  if (user.role !== role) return <Navigate to={homeOf(user)} replace />;
   return <Outlet />;
 }

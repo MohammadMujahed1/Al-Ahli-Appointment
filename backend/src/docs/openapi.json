@@ -1,0 +1,49 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Al-Ahli Hospital appointment API",
+    "version": "1.0.0",
+    "description": "REST API of the Software Engineering Lab course project (Palestine Polytechnic University). This is a student prototype, not an official service of the hospital.\n\n**How to try it:** run `POST /auth/login`, copy the `token`, click **Authorize** and paste it. A patient token opens the Patient endpoints; the receptionist token opens the Receptionist endpoints.\n\n`dayOfWeek`: 0 = Sunday ... 6 = Saturday."
+  },
+  "servers": [
+    {
+      "url": "/api/v1"
+    }
+  ],
+  "tags": [
+    {
+      "name": "Public",
+      "description": "No login needed"
+    }
+  ],
+  "paths": {
+    "/health": {
+      "get": {
+        "tags": [
+          "Public"
+        ],
+        "summary": "Is the API running?",
+        "responses": {
+          "200": {
+            "description": "Running",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "status": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "example": {
+                  "status": "ok"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

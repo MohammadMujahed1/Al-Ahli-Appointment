@@ -1,4 +1,4 @@
-// Page routes (SRS section 13). Protected routes check the role from the token.
+// Page routes. ProtectedRoute lets only the right role in.
 import { Route, Routes } from 'react-router-dom';
 import Layout from './components/Layout';
 import ProtectedRoute from './components/ProtectedRoute';

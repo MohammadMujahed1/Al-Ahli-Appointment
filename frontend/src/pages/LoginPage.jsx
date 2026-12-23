@@ -4,7 +4,9 @@ import PagePlaceholder from '../components/PagePlaceholder';
 export default function LoginPage() {
   return (
     <PagePlaceholder title="تسجيل الدخول" story="US-02">
-      <p>رقم الجوال وكلمة المرور. بعد الدخول: المريض إلى طلباتي، وموظف الاستقبال إلى لوحة الطلبات.</p>
+      <p>
+        رقم الجوال وكلمة المرور. بعد الدخول: المريض إلى طلباتي، وموظف الاستقبال إلى لوحة الطلبات.
+      </p>
     </PagePlaceholder>
   );
 }

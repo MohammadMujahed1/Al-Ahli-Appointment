@@ -14,6 +14,18 @@
     {
       "name": "Public",
       "description": "No login needed"
+    },
+    {
+      "name": "Account",
+      "description": "Registration and login"
+    },
+    {
+      "name": "Patient",
+      "description": "Needs a PATIENT token"
+    },
+    {
+      "name": "Receptionist",
+      "description": "Needs a RECEPTIONIST token"
     }
   ],
   "paths": {
@@ -40,6 +52,2269 @@
                   "status": "ok"
                 }
               }
+            }
+          }
+        }
+      }
+    },
+    "/auth/register": {
+      "post": {
+        "tags": [
+          "Account"
+        ],
+        "summary": "Register a patient account (FR-01)",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterForm"
+              },
+              "example": {
+                "fullName": "سارة أحمد",
+                "phone": "0591234567",
+                "dateOfBirth": "2000-01-15",
+                "password": "Patient2026"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Account created and logged in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Session"
+                },
+                "example": {
+                  "token": "eyJhbGciOi...",
+                  "user": {
+                    "userId": 3,
+                    "fullName": "سارة أحمد",
+                    "phone": "0591234567",
+                    "role": "PATIENT"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Some fields are not valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Some fields are not valid"
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "This mobile number already has an account",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "PHONE_TAKEN",
+                    "message": "This mobile number already has an account"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/login": {
+      "post": {
+        "tags": [
+          "Account"
+        ],
+        "summary": "Log in (FR-02)",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginForm"
+              },
+              "example": {
+                "phone": "0599000001",
+                "password": "Patient@2026"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Logged in, token valid for 8 hours",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Session"
+                },
+                "example": {
+                  "token": "eyJhbGciOi...",
+                  "user": {
+                    "userId": 2,
+                    "fullName": "مريض تجريبي",
+                    "phone": "0599000001",
+                    "role": "PATIENT"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Some fields are not valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Some fields are not valid"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Mobile number or password is incorrect",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "INVALID_CREDENTIALS",
+                    "message": "Mobile number or password is incorrect"
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Account locked for 15 minutes after 5 failures",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "ACCOUNT_LOCKED",
+                    "message": "Account locked for 15 minutes after 5 failures"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/me": {
+      "get": {
+        "tags": [
+          "Account"
+        ],
+        "summary": "Who is logged in? (FR-02)",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The logged-in user",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "user": {
+                      "$ref": "#/components/schemas/User"
+                    }
+                  }
+                },
+                "example": {
+                  "user": {
+                    "userId": 2,
+                    "fullName": "مريض تجريبي",
+                    "phone": "0599000001",
+                    "role": "PATIENT"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, or the token is wrong or expired",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "UNAUTHENTICATED",
+                    "message": "No token, or the token is wrong or expired"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/clinics": {
+      "get": {
+        "tags": [
+          "Public"
+        ],
+        "summary": "List, search and filter active clinics (FR-04, FR-05)",
+        "parameters": [
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Part of the clinic name"
+          },
+          {
+            "name": "day",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 6
+            },
+            "description": "Working day"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Active clinics",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "clinics": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Clinic"
+                      }
+                    }
+                  }
+                },
+                "example": {
+                  "clinics": [
+                    {
+                      "clinicId": 5,
+                      "name": "عيادة القلب",
+                      "description": "فحص ومتابعة أمراض القلب والشرايين",
+                      "location": "قسم العيادات الخارجية - الطابق الأرضي",
+                      "isActive": true,
+                      "workingHours": [
+                        {
+                          "dayOfWeek": 0,
+                          "startTime": "09:00",
+                          "endTime": "13:00"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Some fields are not valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Some fields are not valid"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/clinics/{clinicId}": {
+      "get": {
+        "tags": [
+          "Public"
+        ],
+        "summary": "One active clinic (FR-04)",
+        "parameters": [
+          {
+            "name": "clinicId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "example": 5
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The clinic",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "clinic": {
+                      "$ref": "#/components/schemas/Clinic"
+                    }
+                  }
+                },
+                "example": {
+                  "clinic": {
+                    "clinicId": 5,
+                    "name": "عيادة القلب",
+                    "description": "فحص ومتابعة أمراض القلب والشرايين",
+                    "location": "قسم العيادات الخارجية - الطابق الأرضي",
+                    "isActive": true,
+                    "workingHours": [
+                      {
+                        "dayOfWeek": 0,
+                        "startTime": "09:00",
+                        "endTime": "13:00"
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Some fields are not valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Some fields are not valid"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Clinic not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "NOT_FOUND",
+                    "message": "Clinic not found"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/appointments": {
+      "post": {
+        "tags": [
+          "Patient"
+        ],
+        "summary": "Submit an appointment request (FR-06)",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AppointmentForm"
+              },
+              "example": {
+                "clinicId": 5,
+                "preferredDate": "2026-12-31",
+                "notes": "متابعة"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Request created with status PENDING",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreatedRequest"
+                },
+                "example": {
+                  "requestNumber": "AH-2026-00042",
+                  "status": "PENDING",
+                  "clinicId": 5,
+                  "preferredDate": "2026-12-31"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Some fields are not valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Some fields are not valid"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, or the token is wrong or expired",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "UNAUTHENTICATED",
+                    "message": "No token, or the token is wrong or expired"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Logged in with the wrong role",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "FORBIDDEN",
+                    "message": "Logged in with the wrong role"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Clinic not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "NOT_FOUND",
+                    "message": "Clinic not found"
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A business rule failed. Codes: CLINIC_INACTIVE, DATE_OUT_OF_RANGE, CLINIC_CLOSED_ON_DAY, DUPLICATE_REQUEST, PENDING_LIMIT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "DUPLICATE_REQUEST",
+                    "message": "A business rule failed. Codes: CLINIC_INACTIVE, DATE_OUT_OF_RANGE, CLINIC_CLOSED_ON_DAY, DUPLICATE_REQUEST, PENDING_LIMIT"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/appointments/mine": {
+      "get": {
+        "tags": [
+          "Patient"
+        ],
+        "summary": "My requests, newest first (FR-07)",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "My requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "requests": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/AppointmentRequest"
+                      }
+                    }
+                  }
+                },
+                "example": {
+                  "requests": [
+                    {
+                      "requestNumber": "AH-2026-00042",
+                      "status": "CONFIRMED",
+                      "preferredDate": "2026-12-31",
+                      "notes": "متابعة",
+                      "appointmentTime": "09:30",
+                      "staffNote": "أحضر الهوية",
+                      "rejectionReason": null,
+                      "createdAt": "2026-12-23T08:15:00.000Z",
+                      "clinic": {
+                        "clinicId": 5,
+                        "name": "عيادة القلب",
+                        "location": "الطابق الأرضي"
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, or the token is wrong or expired",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "UNAUTHENTICATED",
+                    "message": "No token, or the token is wrong or expired"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Logged in with the wrong role",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "FORBIDDEN",
+                    "message": "Logged in with the wrong role"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/appointments/{requestNumber}": {
+      "get": {
+        "tags": [
+          "Patient",
+          "Receptionist"
+        ],
+        "summary": "Track one request by its number (FR-08)",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "requestNumber",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^AH-\\d{4}-\\d{5,7}$"
+            },
+            "example": "AH-2026-00042"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "request": {
+                      "$ref": "#/components/schemas/AppointmentRequest"
+                    }
+                  }
+                },
+                "example": {
+                  "request": {
+                    "requestNumber": "AH-2026-00042",
+                    "status": "CONFIRMED",
+                    "preferredDate": "2026-12-31",
+                    "notes": "متابعة",
+                    "appointmentTime": "09:30",
+                    "staffNote": "أحضر الهوية",
+                    "rejectionReason": null,
+                    "createdAt": "2026-12-23T08:15:00.000Z",
+                    "clinic": {
+                      "clinicId": 5,
+                      "name": "عيادة القلب",
+                      "location": "الطابق الأرضي"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Some fields are not valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Some fields are not valid"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, or the token is wrong or expired",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "UNAUTHENTICATED",
+                    "message": "No token, or the token is wrong or expired"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found, or it belongs to another patient",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "NOT_FOUND",
+                    "message": "Not found, or it belongs to another patient"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/appointments/{requestNumber}/cancel": {
+      "patch": {
+        "tags": [
+          "Patient"
+        ],
+        "summary": "Cancel my request (FR-09)",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "requestNumber",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^AH-\\d{4}-\\d{5,7}$"
+            },
+            "example": "AH-2026-00042"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Cancelled",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "request": {
+                      "$ref": "#/components/schemas/AppointmentRequest"
+                    }
+                  }
+                },
+                "example": {
+                  "request": {
+                    "requestNumber": "AH-2026-00042",
+                    "status": "CANCELLED",
+                    "preferredDate": "2026-12-31",
+                    "notes": "متابعة",
+                    "appointmentTime": "09:30",
+                    "staffNote": "أحضر الهوية",
+                    "rejectionReason": null,
+                    "createdAt": "2026-12-23T08:15:00.000Z",
+                    "clinic": {
+                      "clinicId": 5,
+                      "name": "عيادة القلب",
+                      "location": "الطابق الأرضي"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Some fields are not valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Some fields are not valid"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, or the token is wrong or expired",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "UNAUTHENTICATED",
+                    "message": "No token, or the token is wrong or expired"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Logged in with the wrong role",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "FORBIDDEN",
+                    "message": "Logged in with the wrong role"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found, or it belongs to another patient",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "NOT_FOUND",
+                    "message": "Not found, or it belongs to another patient"
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Codes: INVALID_STATUS, TOO_LATE_TO_CANCEL",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "TOO_LATE_TO_CANCEL",
+                    "message": "Codes: INVALID_STATUS, TOO_LATE_TO_CANCEL"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/appointments": {
+      "get": {
+        "tags": [
+          "Receptionist"
+        ],
+        "summary": "All requests, Pending first, 20 per page (FR-10)",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "PENDING",
+                "CONFIRMED",
+                "REJECTED",
+                "CANCELLED"
+              ]
+            }
+          },
+          {
+            "name": "clinicId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "date",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "Preferred date"
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Request number or mobile number"
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "One page of requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RequestPage"
+                },
+                "example": {
+                  "page": 1,
+                  "pageSize": 20,
+                  "total": 1,
+                  "requests": [
+                    {
+                      "requestNumber": "AH-2026-00042",
+                      "status": "CONFIRMED",
+                      "preferredDate": "2026-12-31",
+                      "notes": "متابعة",
+                      "appointmentTime": "09:30",
+                      "staffNote": "أحضر الهوية",
+                      "rejectionReason": null,
+                      "createdAt": "2026-12-23T08:15:00.000Z",
+                      "clinic": {
+                        "clinicId": 5,
+                        "name": "عيادة القلب",
+                        "location": "الطابق الأرضي"
+                      },
+                      "patient": {
+                        "fullName": "مريض تجريبي",
+                        "phone": "0599000001"
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Some fields are not valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Some fields are not valid"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, or the token is wrong or expired",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "UNAUTHENTICATED",
+                    "message": "No token, or the token is wrong or expired"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Logged in with the wrong role",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "FORBIDDEN",
+                    "message": "Logged in with the wrong role"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/appointments/{requestNumber}/confirm": {
+      "patch": {
+        "tags": [
+          "Receptionist"
+        ],
+        "summary": "Confirm a Pending request (FR-11)",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "requestNumber",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^AH-\\d{4}-\\d{5,7}$"
+            },
+            "example": "AH-2026-00042"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfirmForm"
+              },
+              "example": {
+                "appointmentTime": "09:30",
+                "staffNote": "أحضر الهوية"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Confirmed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "request": {
+                      "$ref": "#/components/schemas/AppointmentRequest"
+                    }
+                  }
+                },
+                "example": {
+                  "request": {
+                    "requestNumber": "AH-2026-00042",
+                    "status": "CONFIRMED",
+                    "preferredDate": "2026-12-31",
+                    "notes": "متابعة",
+                    "appointmentTime": "09:30",
+                    "staffNote": "أحضر الهوية",
+                    "rejectionReason": null,
+                    "createdAt": "2026-12-23T08:15:00.000Z",
+                    "clinic": {
+                      "clinicId": 5,
+                      "name": "عيادة القلب",
+                      "location": "الطابق الأرضي"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Some fields are not valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Some fields are not valid"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, or the token is wrong or expired",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "UNAUTHENTICATED",
+                    "message": "No token, or the token is wrong or expired"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Logged in with the wrong role",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "FORBIDDEN",
+                    "message": "Logged in with the wrong role"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found, or it belongs to another patient",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "NOT_FOUND",
+                    "message": "Not found, or it belongs to another patient"
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Codes: INVALID_STATUS, TIME_OUTSIDE_HOURS, CLINIC_CLOSED_ON_DAY",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "TIME_OUTSIDE_HOURS",
+                    "message": "Codes: INVALID_STATUS, TIME_OUTSIDE_HOURS, CLINIC_CLOSED_ON_DAY"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/appointments/{requestNumber}/reject": {
+      "patch": {
+        "tags": [
+          "Receptionist"
+        ],
+        "summary": "Reject a Pending request (FR-12)",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "requestNumber",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^AH-\\d{4}-\\d{5,7}$"
+            },
+            "example": "AH-2026-00042"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RejectForm"
+              },
+              "example": {
+                "reason": "العيادة مغلقة في هذا اليوم"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "request": {
+                      "$ref": "#/components/schemas/AppointmentRequest"
+                    }
+                  }
+                },
+                "example": {
+                  "request": {
+                    "requestNumber": "AH-2026-00042",
+                    "status": "REJECTED",
+                    "preferredDate": "2026-12-31",
+                    "notes": "متابعة",
+                    "appointmentTime": null,
+                    "staffNote": null,
+                    "rejectionReason": "العيادة مغلقة في هذا اليوم",
+                    "createdAt": "2026-12-23T08:15:00.000Z",
+                    "clinic": {
+                      "clinicId": 5,
+                      "name": "عيادة القلب",
+                      "location": "الطابق الأرضي"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Some fields are not valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Some fields are not valid"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, or the token is wrong or expired",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "UNAUTHENTICATED",
+                    "message": "No token, or the token is wrong or expired"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Logged in with the wrong role",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "FORBIDDEN",
+                    "message": "Logged in with the wrong role"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found, or it belongs to another patient",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "NOT_FOUND",
+                    "message": "Not found, or it belongs to another patient"
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The request is no longer Pending",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "INVALID_STATUS",
+                    "message": "The request is no longer Pending"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/clinics": {
+      "get": {
+        "tags": [
+          "Receptionist"
+        ],
+        "summary": "All clinics, active and inactive (FR-13)",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "All clinics",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "clinics": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Clinic"
+                      }
+                    }
+                  }
+                },
+                "example": {
+                  "clinics": [
+                    {
+                      "clinicId": 5,
+                      "name": "عيادة القلب",
+                      "description": "فحص ومتابعة أمراض القلب والشرايين",
+                      "location": "قسم العيادات الخارجية - الطابق الأرضي",
+                      "isActive": true,
+                      "workingHours": [
+                        {
+                          "dayOfWeek": 0,
+                          "startTime": "09:00",
+                          "endTime": "13:00"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, or the token is wrong or expired",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "UNAUTHENTICATED",
+                    "message": "No token, or the token is wrong or expired"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Logged in with the wrong role",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "FORBIDDEN",
+                    "message": "Logged in with the wrong role"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Receptionist"
+        ],
+        "summary": "Add a clinic (FR-13)",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClinicForm"
+              },
+              "example": {
+                "name": "عيادة العيون",
+                "description": "فحص النظر",
+                "location": "الطابق الأول",
+                "workingHours": [
+                  {
+                    "dayOfWeek": 0,
+                    "startTime": "08:00",
+                    "endTime": "12:00"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Clinic created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "clinic": {
+                      "$ref": "#/components/schemas/Clinic"
+                    }
+                  }
+                },
+                "example": {
+                  "clinic": {
+                    "clinicId": 9,
+                    "isActive": true,
+                    "name": "عيادة العيون",
+                    "description": "فحص النظر",
+                    "location": "الطابق الأول",
+                    "workingHours": [
+                      {
+                        "dayOfWeek": 0,
+                        "startTime": "08:00",
+                        "endTime": "12:00"
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Some fields are not valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Some fields are not valid"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, or the token is wrong or expired",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "UNAUTHENTICATED",
+                    "message": "No token, or the token is wrong or expired"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Logged in with the wrong role",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "FORBIDDEN",
+                    "message": "Logged in with the wrong role"
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Another clinic already has this name",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "CLINIC_NAME_TAKEN",
+                    "message": "Another clinic already has this name"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/clinics/{clinicId}": {
+      "put": {
+        "tags": [
+          "Receptionist"
+        ],
+        "summary": "Edit a clinic and its hours (FR-13)",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "clinicId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "example": 5
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClinicForm"
+              },
+              "example": {
+                "name": "عيادة العيون",
+                "description": "فحص النظر",
+                "location": "الطابق الأول",
+                "workingHours": [
+                  {
+                    "dayOfWeek": 0,
+                    "startTime": "08:00",
+                    "endTime": "12:00"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Clinic saved",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "clinic": {
+                      "$ref": "#/components/schemas/Clinic"
+                    }
+                  }
+                },
+                "example": {
+                  "clinic": {
+                    "clinicId": 5,
+                    "name": "عيادة القلب",
+                    "description": "فحص ومتابعة أمراض القلب والشرايين",
+                    "location": "قسم العيادات الخارجية - الطابق الأرضي",
+                    "isActive": true,
+                    "workingHours": [
+                      {
+                        "dayOfWeek": 0,
+                        "startTime": "09:00",
+                        "endTime": "13:00"
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Some fields are not valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Some fields are not valid"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, or the token is wrong or expired",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "UNAUTHENTICATED",
+                    "message": "No token, or the token is wrong or expired"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Logged in with the wrong role",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "FORBIDDEN",
+                    "message": "Logged in with the wrong role"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Clinic not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "NOT_FOUND",
+                    "message": "Clinic not found"
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Another clinic already has this name",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "CLINIC_NAME_TAKEN",
+                    "message": "Another clinic already has this name"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Receptionist"
+        ],
+        "summary": "Delete a clinic that has no requests (FR-13, BR-11)",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "clinicId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "example": 5
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted"
+          },
+          "401": {
+            "description": "No token, or the token is wrong or expired",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "UNAUTHENTICATED",
+                    "message": "No token, or the token is wrong or expired"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Logged in with the wrong role",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "FORBIDDEN",
+                    "message": "Logged in with the wrong role"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Clinic not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "NOT_FOUND",
+                    "message": "Clinic not found"
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The clinic has requests: deactivate it instead",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "CLINIC_HAS_REQUESTS",
+                    "message": "The clinic has requests: deactivate it instead"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/clinics/{clinicId}/status": {
+      "patch": {
+        "tags": [
+          "Receptionist"
+        ],
+        "summary": "Activate or deactivate a clinic (FR-14)",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "clinicId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "example": 5
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "isActive"
+                ],
+                "properties": {
+                  "isActive": {
+                    "type": "boolean"
+                  }
+                }
+              },
+              "example": {
+                "isActive": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Status changed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "clinicId": {
+                      "type": "integer"
+                    },
+                    "isActive": {
+                      "type": "boolean"
+                    }
+                  }
+                },
+                "example": {
+                  "clinicId": 5,
+                  "isActive": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Some fields are not valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Some fields are not valid"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, or the token is wrong or expired",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "UNAUTHENTICATED",
+                    "message": "No token, or the token is wrong or expired"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Logged in with the wrong role",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "FORBIDDEN",
+                    "message": "Logged in with the wrong role"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Clinic not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "NOT_FOUND",
+                    "message": "Clinic not found"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT"
+      }
+    },
+    "schemas": {
+      "Error": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string"
+              },
+              "message": {
+                "type": "string"
+              },
+              "details": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "field": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "User": {
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "integer"
+          },
+          "fullName": {
+            "type": "string"
+          },
+          "phone": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "PATIENT",
+              "RECEPTIONIST"
+            ]
+          }
+        }
+      },
+      "Session": {
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string"
+          },
+          "user": {
+            "$ref": "#/components/schemas/User"
+          }
+        }
+      },
+      "RegisterForm": {
+        "type": "object",
+        "required": [
+          "fullName",
+          "phone",
+          "dateOfBirth",
+          "password"
+        ],
+        "properties": {
+          "fullName": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 100
+          },
+          "phone": {
+            "type": "string",
+            "pattern": "^05\\d{8}$"
+          },
+          "email": {
+            "type": "string",
+            "format": "email"
+          },
+          "dateOfBirth": {
+            "type": "string",
+            "format": "date"
+          },
+          "password": {
+            "type": "string",
+            "minLength": 8,
+            "maxLength": 72,
+            "description": "At least one letter and one digit"
+          }
+        }
+      },
+      "LoginForm": {
+        "type": "object",
+        "required": [
+          "phone",
+          "password"
+        ],
+        "properties": {
+          "phone": {
+            "type": "string",
+            "pattern": "^05\\d{8}$"
+          },
+          "password": {
+            "type": "string"
+          }
+        }
+      },
+      "WorkingHour": {
+        "type": "object",
+        "required": [
+          "dayOfWeek",
+          "startTime",
+          "endTime"
+        ],
+        "properties": {
+          "dayOfWeek": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 6
+          },
+          "startTime": {
+            "type": "string",
+            "example": "08:00"
+          },
+          "endTime": {
+            "type": "string",
+            "example": "14:00"
+          }
+        }
+      },
+      "Clinic": {
+        "type": "object",
+        "properties": {
+          "clinicId": {
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string",
+            "nullable": true
+          },
+          "location": {
+            "type": "string"
+          },
+          "isActive": {
+            "type": "boolean"
+          },
+          "workingHours": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WorkingHour"
+            }
+          }
+        }
+      },
+      "ClinicForm": {
+        "type": "object",
+        "required": [
+          "name",
+          "location",
+          "workingHours"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 100
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "location": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 150
+          },
+          "workingHours": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "$ref": "#/components/schemas/WorkingHour"
+            }
+          }
+        }
+      },
+      "AppointmentForm": {
+        "type": "object",
+        "required": [
+          "clinicId",
+          "preferredDate"
+        ],
+        "properties": {
+          "clinicId": {
+            "type": "integer"
+          },
+          "preferredDate": {
+            "type": "string",
+            "format": "date",
+            "description": "From tomorrow to 30 days ahead, on a working day of the clinic"
+          },
+          "notes": {
+            "type": "string",
+            "maxLength": 300
+          }
+        }
+      },
+      "CreatedRequest": {
+        "type": "object",
+        "properties": {
+          "requestNumber": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "clinicId": {
+            "type": "integer"
+          },
+          "preferredDate": {
+            "type": "string",
+            "format": "date"
+          }
+        }
+      },
+      "ConfirmForm": {
+        "type": "object",
+        "required": [
+          "appointmentTime"
+        ],
+        "properties": {
+          "appointmentTime": {
+            "type": "string",
+            "example": "09:30"
+          },
+          "staffNote": {
+            "type": "string",
+            "maxLength": 300
+          }
+        }
+      },
+      "RejectForm": {
+        "type": "object",
+        "required": [
+          "reason"
+        ],
+        "properties": {
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          }
+        }
+      },
+      "AppointmentRequest": {
+        "type": "object",
+        "properties": {
+          "requestNumber": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "PENDING",
+              "CONFIRMED",
+              "REJECTED",
+              "CANCELLED"
+            ]
+          },
+          "preferredDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "notes": {
+            "type": "string",
+            "nullable": true
+          },
+          "appointmentTime": {
+            "type": "string",
+            "nullable": true
+          },
+          "staffNote": {
+            "type": "string",
+            "nullable": true
+          },
+          "rejectionReason": {
+            "type": "string",
+            "nullable": true
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "clinic": {
+            "type": "object",
+            "properties": {
+              "clinicId": {
+                "type": "integer"
+              },
+              "name": {
+                "type": "string"
+              },
+              "location": {
+                "type": "string"
+              }
+            }
+          },
+          "patient": {
+            "type": "object",
+            "description": "Only for the receptionist",
+            "properties": {
+              "fullName": {
+                "type": "string"
+              },
+              "phone": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      },
+      "RequestPage": {
+        "type": "object",
+        "properties": {
+          "page": {
+            "type": "integer"
+          },
+          "pageSize": {
+            "type": "integer"
+          },
+          "total": {
+            "type": "integer"
+          },
+          "requests": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AppointmentRequest"
             }
           }
         }

@@ -15,7 +15,9 @@ with a time or rejects it with a reason.
 | Mohammad Mujahed (team leader) | 231095 | Login and JWT, submitting requests, Docker and deployment |
 | Islam Jaradat | 231035 | React foundation, dashboard, Template Method, CI |
 | Raneem Masalmeh | 221162 | Database, ORM and repositories, registration, tracking and cancelling |
-| Murad Atawneh | | API foundation, clinic management, rejecting, API tests and documentation |
+| Murad Atawneh | 231233 | API foundation, clinic management, rejecting, API tests and documentation |
+
+Live website: <https://al-ahli-appointment.vercel.app> (API documentation: <https://al-ahli-appointment.vercel.app/api/docs/>)
 
 Jira board: [AHL](https://ppu-team5.atlassian.net/jira/software/projects/AHL/boards/35/backlog)
 

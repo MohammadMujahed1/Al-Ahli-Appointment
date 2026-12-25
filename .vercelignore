@@ -1,3 +1,4 @@
-docs
+# The leading slash matters: backend/src/docs is part of the API and must be uploaded.
+/docs
 backend/tests
 frontend/tests

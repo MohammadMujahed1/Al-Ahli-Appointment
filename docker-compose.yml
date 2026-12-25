@@ -1,0 +1,62 @@
+# The whole system on one computer:
+#   cp .env.example .env      (once)
+#   docker compose up --build
+# Website: http://localhost:8080   API docs: http://localhost:8080/api/docs/
+services:
+  database:
+    image: mysql:8.4
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_PASSWORD:?Copy .env.example to .env first}
+      MYSQL_DATABASE: ${DB_NAME:-ahli_appointments}
+    ports:
+      - '127.0.0.1:${DB_HOST_PORT:-3307}:3306' # for MySQL Workbench, only from this computer
+    volumes:
+      - database-data:/var/lib/mysql
+    healthcheck:
+      # -h 127.0.0.1: the temporary server that MySQL uses during set-up does not answer here
+      test: ['CMD-SHELL', 'mysqladmin ping -h 127.0.0.1 -u root -p"$$MYSQL_ROOT_PASSWORD" --silent']
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 30s
+
+  # Creates the tables and the sample data, then stops.
+  migrate:
+    build: ./backend
+    command: sh -c "npx sequelize-cli db:migrate && npx sequelize-cli db:seed:all"
+    environment: &backend-environment
+      DB_HOST: database
+      DB_PORT: 3306
+      DB_USER: root
+      DB_PASSWORD: ${DB_PASSWORD}
+      DB_NAME: ${DB_NAME:-ahli_appointments}
+      JWT_SECRET: ${JWT_SECRET:?Copy .env.example to .env first}
+      SEED_RECEPTIONIST_PASSWORD: ${SEED_RECEPTIONIST_PASSWORD}
+      SEED_PATIENT_PASSWORD: ${SEED_PATIENT_PASSWORD}
+      TRUST_PROXY: 'true'
+    depends_on:
+      database:
+        condition: service_healthy
+
+  backend:
+    build: ./backend
+    environment: *backend-environment
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ['CMD-SHELL', 'wget -q -O /dev/null http://127.0.0.1:5000/api/v1/health']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  frontend:
+    build: ./frontend
+    ports:
+      - '${WEB_PORT:-8080}:80'
+    depends_on:
+      backend:
+        condition: service_healthy
+
+volumes:
+  database-data:

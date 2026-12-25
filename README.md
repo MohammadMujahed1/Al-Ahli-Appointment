@@ -1,71 +1,109 @@
-# Al-Ahli Hospital – Online Appointment Booking
+# Al-Ahli Hospital: online appointment booking
 
-Software Engineering course project (Track B – Web Application).
-A website where patients of Al-Ahli Hospital in Hebron request outpatient appointments online and follow
-their status, and receptionists confirm or reject the requests from a dashboard. It adds an online
-channel next to the existing phone booking and is not connected to the hospital's other systems.
+[![CI](https://github.com/MohammadMujahed1/Al-Ahli-Appointment/actions/workflows/ci.yml/badge.svg)](https://github.com/MohammadMujahed1/Al-Ahli-Appointment/actions/workflows/ci.yml)
+
+Course project of the Software Engineering Lab, Palestine Polytechnic University (Track B, web application).
+
+Patients request outpatient appointments online and follow their status. The receptionist confirms a request
+with a time or rejects it with a reason.
+
+> This is a student project. It is **not** an official website of Al-Ahli Hospital, it is not connected to its
+> systems, and the clinic hours are sample data. Do not enter real personal information.
+
+| Member | Student ID | Main responsibility |
+| --- | --- | --- |
+| Mohammad Mujahed (team leader) | 231095 | Login and JWT, submitting requests, Docker and deployment |
+| Islam Jaradat | 231035 | React foundation, dashboard, Template Method, CI |
+| Raneem Masalmeh | 221162 | Database, ORM and repositories, registration, tracking and cancelling |
+| Murad Atawneh | | API foundation, clinic management, rejecting, API tests and documentation |
+
+Jira board: [AHL](https://ppu-team5.atlassian.net/jira/software/projects/AHL/boards/35/backlog)
+
+## Run it with Docker
+
+You need only [Docker Desktop](https://www.docker.com/products/docker-desktop/).
+
+```bash
+cp .env.example .env
+docker compose up --build
+```
 
 | | |
 | --- | --- |
-| Team leader | Mohammad Mujahed (231095) |
-| Members | Islam Jaradat (231035), Raneem Masalmeh (221162), Murad Atawneh |
-| Jira board | [AHL backlog](https://ppu-team5.atlassian.net/jira/software/projects/AHL/boards/35/backlog) |
-| Requirements | SRS (Phase 2), plus `docs/` in this repository |
+| Website | <http://localhost:8080> |
+| API documentation | <http://localhost:8080/api/docs/> |
 
-## Architecture
+Demo accounts of the local database (the live website uses other passwords):
 
-Three-tier client–server: **React** website → **Node.js / Express** REST API (`/api/v1`) → **MySQL 8**.
-The browser never talks to the database; all business rules run in `backend/src/services`.
-
-![Architecture](docs/diagrams/architecture.png)
-
-## Repository structure
-
-```text
-backend/      Express API: config, routes, middleware, controllers, services, models, tests
-frontend/     React + Vite website in Arabic (right-to-left)
-database/     schema.sql (tables and constraints) and seed.sql (sample clinics and users)
-docs/         API endpoint list, diagrams (use case, ERD, architecture, status), Jira backlog CSV
-```
-
-## Getting started
-
-Requirements: Node.js 22 or newer, MySQL 8.
-
-```bash
-# 1. Database
-mysql -u root -p < database/schema.sql
-mysql -u root -p --default-character-set=utf8mb4 < database/seed.sql
-
-# 2. API (http://localhost:5000/api/v1/health)
-cd backend
-cp .env.example .env        # then set DB_PASSWORD and JWT_SECRET
-npm install
-npm run dev
-npm test                    # skeleton tests
-
-# 3. Website (http://localhost:5173)
-cd ../frontend
-npm install
-npm run dev
-```
-
-Seed logins (development only, change before any real use):
-
-| Role | Mobile | Password |
+| Role | Mobile number | Password |
 | --- | --- | --- |
 | Receptionist | 0590000001 | Reception@2026 |
 | Patient | 0599000001 | Patient@2026 |
 
-## Current status
+## Run it without Docker
 
-Sprint 1 (requirements, design, setup) is done: every page and API endpoint exists as a placeholder.
-Endpoints answer `501 NOT_IMPLEMENTED` until their user story is built in Sprints 2–4; protected
-endpoints already answer `401` without a token. See [docs/api-endpoints.md](docs/api-endpoints.md).
+You need Node.js 22 or newer and MySQL 8.
+
+```bash
+# API: http://localhost:5000
+cd backend
+cp .env.example .env          # set DB_PASSWORD and JWT_SECRET
+npm install
+npx sequelize-cli db:create
+npm run db:migrate
+npm run db:seed
+npm run dev
+
+# Website: http://localhost:5173 (in a second terminal)
+cd frontend
+npm install
+npm run dev
+```
+
+## Tests
+
+```bash
+cd backend
+npm run test:unit             # business rules, no database needed
+npm run test:integration      # API + a real MySQL database (ahli_appointments_test)
+npm run lint
+
+cd frontend
+npm test
+npm run lint
+```
+
+GitHub Actions runs all of them on every pull request.
+
+## Architecture
+
+![Architecture](docs/diagrams/architecture.png)
+
+```text
+frontend/     React website in Arabic (Vite, React Router, Axios)
+backend/
+  src/routes          addresses, and which guards protect them
+  src/middleware      JWT check, role check, input validation, rate limit, error handler
+  src/controllers     HTTP request in, status code and JSON out
+  src/services        business rules (BR-01 to BR-11)
+  src/repositories    all database queries (Sequelize)
+  src/models          the four tables as Sequelize models
+  migrations, seeders database structure and sample data
+  tests               unit and integration tests
+api/          entry point of the API on Vercel
+docs/         API, design patterns, deployment, diagrams, Postman collection
+```
+
+More: [API endpoints](docs/api-endpoints.md) · [Design patterns](docs/design-patterns.md) ·
+[Deployment](docs/deployment.md)
 
 ## How we work
 
-- Every change starts from a Jira ticket. Branch name: `feature/AHL-<key>-<short-name>`, e.g. `feature/AHL-16-submit-request`.
-- Commit messages start with the ticket key, e.g. `AHL-16: validate preferred date against clinic hours`.
-- `main` must always run. Merge only through a pull request reviewed by another team member.
-- Never commit `.env` files or passwords.
+1. Every change starts from a Jira ticket. Move it to **In Progress**.
+2. Create a branch with the ticket key: `feature/AHL-16-submit-request`.
+3. Start every commit message with the key: `AHL-16: check the preferred date`.
+4. Open a pull request to `main`. CI must be green and a project admin must approve it
+   (see [CODEOWNERS](.github/CODEOWNERS)). Nobody pushes to `main` directly.
+5. After the merge, move the ticket to **Done**.
+
+Never commit `.env` files or passwords.

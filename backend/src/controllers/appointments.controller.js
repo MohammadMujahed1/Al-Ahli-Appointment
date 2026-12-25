@@ -1,13 +1,53 @@
-// FR-06 to FR-09 (patient) and FR-10 to FR-12 (receptionist)
-const notImplemented = require('../utils/notImplemented');
+// Appointment request endpoints for patients and for the receptionist
+const { matchedData } = require('express-validator');
+const toAppointmentDto = require('../dtos/appointment.dto');
 
-// Patient
-exports.create = notImplemented('US-06 Submit an appointment request'); // POST  /appointments
-exports.listMine = notImplemented('US-07 View my requests'); //            GET   /appointments/mine
-exports.getByNumber = notImplemented('US-08 Track a request by number'); // GET   /appointments/:requestNumber
-exports.cancel = notImplemented('US-09 Cancel a request'); //              PATCH /appointments/:requestNumber/cancel
+class AppointmentsController {
+  constructor({
+    appointmentService,
+    appointmentQueryService,
+    confirmAction,
+    rejectAction,
+    cancelAction,
+  }) {
+    this.appointmentService = appointmentService;
+    this.queries = appointmentQueryService;
+    this.confirm = this.#handle(confirmAction, { withPatient: true });
+    this.reject = this.#handle(rejectAction, { withPatient: true });
+    this.cancel = this.#handle(cancelAction);
+  }
 
-// Receptionist
-exports.listAll = notImplemented('US-10 Review appointment requests'); //  GET   /admin/appointments
-exports.confirm = notImplemented('US-11 Confirm a request'); //            PATCH /admin/appointments/:requestNumber/confirm
-exports.reject = notImplemented('US-12 Reject a request'); //              PATCH /admin/appointments/:requestNumber/reject
+  // POST /appointments
+  submit = async (req, res) => {
+    const created = await this.appointmentService.submit(req.user.userId, matchedData(req));
+    res.status(201).location(`/api/v1/appointments/${created.requestNumber}`).json(created);
+  };
+
+  // GET /appointments/mine
+  listMine = async (req, res) => {
+    res.json({ requests: await this.queries.listMine(req.user.userId) });
+  };
+
+  // GET /appointments/:requestNumber
+  track = async (req, res) => {
+    res.json({ request: await this.queries.track(matchedData(req).requestNumber, req.user) });
+  };
+
+  // GET /admin/appointments?status=&clinicId=&date=&q=&page=
+  listAll = async (req, res) => {
+    const { q, ...filters } = matchedData(req);
+    res.json(await this.queries.listAll({ ...filters, search: q }));
+  };
+
+  // PATCH .../confirm, .../reject and .../cancel run the same template method,
+  // so one handler is enough for the three of them.
+  #handle(action, dtoOptions) {
+    return async (req, res) => {
+      const { requestNumber, ...input } = matchedData(req);
+      const request = await action.execute(requestNumber, req.user, input);
+      res.json({ request: toAppointmentDto(request, dtoOptions) });
+    };
+  }
+}
+
+module.exports = AppointmentsController;

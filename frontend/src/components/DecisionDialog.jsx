@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { confirmRequest, rejectRequest } from '../api/appointments';
 import { useToast } from '../context/ToastContext';
 import { dayOfWeek, formatDate, formatTime } from '../utils/format';
+import { validateDecision } from '../utils/validation';
 import Dialog from './Dialog';
 import Field from './Field';
 import FormError from './FormError';
@@ -15,12 +16,17 @@ export default function DecisionDialog({ request, workingHours, onClose, onDecid
   const [appointmentTime, setAppointmentTime] = useState(hours?.startTime ?? '');
   const [staffNote, setStaffNote] = useState('');
   const [reason, setReason] = useState('');
-  const [error, setError] = useState(null);
+  const [errors, setErrors] = useState({}); // empty fields
+  const [error, setError] = useState(null); // the answer of the server
   const [sending, setSending] = useState(false);
 
   const onSubmit = async (event) => {
     event.preventDefault();
+    const found = validateDecision({ decision, appointmentTime, reason });
+    setErrors(found);
     setError(null);
+    if (Object.keys(found).length > 0) return;
+
     setSending(true);
     try {
       if (decision === 'confirm') {
@@ -44,7 +50,7 @@ export default function DecisionDialog({ request, workingHours, onClose, onDecid
       </p>
       {request.notes && <p className="muted">ملاحظات المريض: {request.notes}</p>}
 
-      <form className="form" onSubmit={onSubmit}>
+      <form className="form" onSubmit={onSubmit} noValidate>
         <div className="choice" role="group" aria-label="القرار">
           <button
             type="button"
@@ -69,6 +75,7 @@ export default function DecisionDialog({ request, workingHours, onClose, onDecid
               type="time"
               required
               value={appointmentTime}
+              error={errors.appointmentTime}
               hint={
                 hours
                   ? `ساعات العمل من ${formatTime(hours.startTime)} إلى ${formatTime(hours.endTime)}`
@@ -92,6 +99,7 @@ export default function DecisionDialog({ request, workingHours, onClose, onDecid
             rows={3}
             maxLength={300}
             value={reason}
+            error={errors.reason}
             onChange={(event) => setReason(event.target.value)}
           />
         )}

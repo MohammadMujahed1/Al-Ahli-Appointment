@@ -5,9 +5,8 @@ import { register } from '../api/auth';
 import Field from '../components/Field';
 import FormError from '../components/FormError';
 import { useAuth } from '../context/AuthContext';
-import { todayInHebron } from '../utils/format';
 import { homeOf } from '../utils/routes';
-import { validateRegistration } from '../utils/validation';
+import { latestBirthDate, validateRegistration } from '../utils/validation';
 
 const EMPTY = { fullName: '', phone: '', dateOfBirth: '', password: '', confirmPassword: '' };
 
@@ -64,7 +63,7 @@ export default function RegisterPage() {
           label="تاريخ الميلاد"
           type="date"
           min="1900-01-01"
-          max={todayInHebron()}
+          max={latestBirthDate()}
           autoComplete="bday"
           {...field('dateOfBirth')}
         />

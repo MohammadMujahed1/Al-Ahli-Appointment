@@ -10,14 +10,14 @@ import {
 
 const DAYS_AHEAD = 30;
 
-export default function DatePicker({ workingHours, value, onChange }) {
+export default function DatePicker({ workingHours, value, error, onChange }) {
   const openDays = workingHours.map((h) => h.dayOfWeek);
   const dates = Array.from({ length: DAYS_AHEAD }, (_, i) => addDays(todayInHebron(), i + 1));
   // Empty cells before the first date, so that every date stands under its day name.
   const emptyCells = WEEK_ORDER.indexOf(dayOfWeek(dates[0]));
 
   return (
-    <fieldset className="calendar">
+    <fieldset className={error ? 'calendar field-invalid' : 'calendar'}>
       <legend>التاريخ المفضل</legend>
       <div className="calendar-grid">
         {WEEK_ORDER.map((day) => (
@@ -42,7 +42,7 @@ export default function DatePicker({ workingHours, value, onChange }) {
         ))}
       </div>
       <p className="field-message" aria-live="polite">
-        {value ? formatDate(value) : 'الأيام الباهتة لا تعمل فيها العيادة.'}
+        {error || (value ? formatDate(value) : 'الأيام الباهتة لا تعمل فيها العيادة.')}
       </p>
     </fieldset>
   );

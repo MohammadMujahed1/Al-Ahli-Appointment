@@ -30,8 +30,11 @@ const clinicBody = [
 
 exports.list = validate(
   query('search').optional().isString().trim().isLength({ max: 100 }).withMessage('Too long'),
+  // Not optional({ values: 'falsy' }): Sunday is day 0, which JavaScript also calls falsy, so
+  // matchedData() would drop it and the list would come back unfiltered.
   query('day')
-    .optional({ values: 'falsy' })
+    .customSanitizer((day) => (day === '' ? undefined : day)) // "?day=" means every day
+    .optional()
     .isInt({ min: 0, max: 6 })
     .withMessage('Day must be 0 (Sunday) to 6 (Saturday)')
     .toInt(),

@@ -42,6 +42,15 @@ describe('GET /clinics (TC-04, TC-05)', () => {
     expect((await api.get('/api/v1/clinics?day=9')).status).toBe(400);
   });
 
+  test('every day of the week shows only the clinics that work on it, Sunday (0) included', async () => {
+    const all = (await api.get('/api/v1/clinics')).body.clinics;
+    for (let day = 0; day <= 6; day += 1) {
+      const open = all.filter((c) => c.workingHours.some((h) => h.dayOfWeek === day));
+      expect(await publicNames(`?day=${day}`)).toEqual(open.map((c) => c.name));
+    }
+    expect(await publicNames('?day=0')).toHaveLength(6); // two clinics are closed on Sunday
+  });
+
   test('text with SQL characters is only searched, never executed', async () => {
     expect(await publicNames(`?search=${encodeURIComponent("' OR 1=1 -- ")}`)).toEqual([]);
   });

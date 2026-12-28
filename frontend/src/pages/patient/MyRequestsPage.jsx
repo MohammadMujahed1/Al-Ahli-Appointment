@@ -6,14 +6,20 @@ import PageState from '../../components/PageState';
 import StatusBadge from '../../components/StatusBadge';
 import useApi from '../../hooks/useApi';
 import { formatDate, formatTime } from '../../utils/format';
+import { REQUIRED } from '../../utils/validation';
 
 export default function MyRequestsPage() {
   const { data: requests, loading, error, reload } = useApi(getMyRequests);
   const [number, setNumber] = useState('');
+  const [numberError, setNumberError] = useState(null);
   const navigate = useNavigate();
 
   const onSearch = (event) => {
     event.preventDefault();
+    if (!number.trim()) {
+      setNumberError(REQUIRED);
+      return;
+    }
     navigate(`/requests/${encodeURIComponent(number.trim().toUpperCase())}`);
   };
 
@@ -21,7 +27,7 @@ export default function MyRequestsPage() {
     <section className="container">
       <div className="page-head">
         <h1>طلباتي</h1>
-        <form className="number-search" onSubmit={onSearch} role="search">
+        <form className="number-search" onSubmit={onSearch} role="search" noValidate>
           <label htmlFor="number">رقم الطلب</label>
           <input
             id="number"
@@ -29,11 +35,21 @@ export default function MyRequestsPage() {
             required
             placeholder="AH-2026-00042"
             value={number}
-            onChange={(event) => setNumber(event.target.value)}
+            aria-invalid={Boolean(numberError)}
+            aria-describedby={numberError ? 'number-error' : undefined}
+            onChange={(event) => {
+              setNumber(event.target.value);
+              setNumberError(null);
+            }}
           />
           <button type="submit" className="button button-secondary">
             بحث
           </button>
+          {numberError && (
+            <p id="number-error" className="number-search-error" role="alert">
+              {numberError}
+            </p>
+          )}
         </form>
       </div>
 

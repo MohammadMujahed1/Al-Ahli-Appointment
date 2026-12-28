@@ -16,6 +16,7 @@ export default function NewRequestPage() {
   const { data: clinic, loading, error, reload } = useApi(load);
 
   const [preferredDate, setPreferredDate] = useState(null);
+  const [dateError, setDateError] = useState(null);
   const [notes, setNotes] = useState('');
   const [serverError, setServerError] = useState(null);
   const [sending, setSending] = useState(false);
@@ -24,6 +25,11 @@ export default function NewRequestPage() {
   const onSubmit = async (event) => {
     event.preventDefault();
     setServerError(null);
+    if (!preferredDate) {
+      setDateError('لم تختر يوماً بعد. اختر يوماً من التقويم.');
+      return;
+    }
+
     setSending(true);
     try {
       setCreated(await submitRequest({ clinicId: Number(clinicId), preferredDate, notes }));
@@ -69,7 +75,11 @@ export default function NewRequestPage() {
         <DatePicker
           workingHours={clinic.workingHours}
           value={preferredDate}
-          onChange={setPreferredDate}
+          error={dateError}
+          onChange={(date) => {
+            setPreferredDate(date);
+            setDateError(null);
+          }}
         />
         <Field
           as="textarea"
@@ -81,7 +91,7 @@ export default function NewRequestPage() {
           onChange={(event) => setNotes(event.target.value)}
         />
         <FormError error={serverError} />
-        <button type="submit" className="button" disabled={!preferredDate || sending}>
+        <button type="submit" className="button" disabled={sending}>
           {sending ? 'جارٍ إرسال الطلب…' : 'إرسال الطلب'}
         </button>
       </form>

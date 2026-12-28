@@ -2057,7 +2057,8 @@
           },
           "dateOfBirth": {
             "type": "string",
-            "format": "date"
+            "format": "date",
+            "description": "The patient must be at least 16 years old"
           },
           "password": {
             "type": "string",

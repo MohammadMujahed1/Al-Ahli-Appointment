@@ -1,6 +1,7 @@
 // TC-01, TC-02: registration and login against a real MySQL database
 const { resetDatabase, closeDatabase } = require('../helpers/testDatabase');
 const { api, bearer, login, PATIENT, RECEPTIONIST } = require('../helpers/api');
+const { todayInHebron, addDays, yearsBefore } = require('../../src/utils/dates');
 
 const form = {
   fullName: 'Sara Ahmad',
@@ -41,6 +42,19 @@ describe('POST /auth/register (TC-01)', () => {
       'password',
       'phone',
     ]);
+  });
+
+  test('a patient must be 16: accepted on the birthday, refused one day before it', async () => {
+    const birthday = yearsBefore(todayInHebron(), 16);
+    const registerBorn = (dateOfBirth, phone) =>
+      api.post('/api/v1/auth/register').send({ ...form, dateOfBirth, phone });
+
+    for (const tooYoung of ['2022-01-01', addDays(birthday, 1)]) {
+      const res = await registerBorn(tooYoung, '0594444444');
+      expect(res.status).toBe(400);
+      expect(res.body.error.details.map((d) => d.field)).toEqual(['dateOfBirth']);
+    }
+    expect((await registerBorn(birthday, '0594444444')).status).toBe(201);
   });
 
   test('nobody can register as a receptionist (BR-03)', async () => {

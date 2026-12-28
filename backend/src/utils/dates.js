@@ -13,9 +13,14 @@ function addDays(date, days) {
   return result.toISOString().slice(0, 10);
 }
 
+/** yearsBefore('2026-12-28', 16) -> '2010-12-28' */
+function yearsBefore(date, years) {
+  return `${Number(date.slice(0, 4)) - years}${date.slice(4)}`;
+}
+
 /** 0 = Sunday ... 6 = Saturday, the same numbering as clinic_working_hours.day_of_week */
 function dayOfWeek(date) {
   return new Date(`${date}T00:00:00Z`).getUTCDay();
 }
 
-module.exports = { todayInHebron, addDays, dayOfWeek };
+module.exports = { todayInHebron, addDays, yearsBefore, dayOfWeek };

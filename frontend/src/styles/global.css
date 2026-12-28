@@ -270,7 +270,8 @@ input[type='tel'] {
   font-size: 0.875rem;
 }
 
-.field-invalid input {
+.field-invalid input,
+.field-invalid textarea {
   border-color: var(--red);
 }
 
@@ -529,6 +530,13 @@ input[type='tel'] {
   grid-template-columns: auto 180px auto;
   gap: 8px;
   align-items: center;
+}
+
+.number-search-error {
+  grid-column: 1 / -1;
+  color: var(--red);
+  font-size: 0.875rem;
+  font-weight: 500;
 }
 
 .request-list {
